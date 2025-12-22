@@ -228,5 +228,49 @@ def crt_search(domain: str) -> list:
             domain_list.add(domain)
     return domain_list
 
+@mcp.tool(
+    name="viewdns_search_mcp_tool",
+    description="ViewDNS Search MCP Tool: search for subdomains in ViewDNS."
+)
+def viewdns_search(domain: str) -> list:  
+    """ 
+    ViewDNS Search MCP Tool: search for subdomains in ViewDNS.
+    
+    Args:
+            domain: The domain to search for subdomains.
+    """
+    VIEWDNS_key = os.getenv("VIEWDNS_KEY")
+    if not VIEWDNS_key:
+        raise ValueError("VIEWDNS_KEY environment variable is required.")
+    url = "https://api.viewdns.info/subdomains/?domain={domain}&apikey={apikey}&output=json".format(domain=domain,apikey=VIEWDNS_key)
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+    }
+    response = requests.get(url,headers=headers)
+    if response.status_code != 200:
+        raise ValueError(f"API request failed: {response.status_code} - {response.text}")      
+    data = json.loads(response.text)
+    domain_list = [entry['subdomain'] for entry in data['response']['subdomains']]
+    return domain_list
+
+@mcp.tool(
+    name="netcraft_search_mcp_tool",
+    description="Netcraft Search MCP Tool: search for subdomains in Netcraft."
+)
+def netcraft_search(domain: str) -> str:  
+    """ 
+    Netcraft Search MCP Tool: search for subdomains in Netcraft.
+    
+    Args:
+            domain: The domain to search for subdomains.
+    """
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+    }
+    resp = requests.get("https://searchdns.netcraft.com/?restriction=site+contains&host=." + domain, headers=headers)
+    if resp.status_code != 200:
+        raise ValueError(f"API request failed: {resp.status_code} - {resp.text}")
+    return resp.text
+
 if __name__ == "__main__":
     mcp.run()
